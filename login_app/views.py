@@ -1,24 +1,51 @@
-from django.shortcuts import render
+from django.contrib.auth import authenticate
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.response import Response, data, status
+from rest_framework.response import Response
+from rest_framework.authtoken.models import Token
 
-# Create your views here.
 
 @api_view(['POST'])
-@permissions_classes(['AllowAny'])
+@permission_classes([AllowAny]) # permito acceso a cualquiera (sin auth)
 def login(request):
-    usuario = request.data.gte('username')
+    # obtiene el username y password desde el json que envía frontend
+    usuario = request.data.get('username')
     password = request.data.get('password')
 
+    # validación muy simple para verificar que el nombre de usuario y contraseña no lleguen vacías
     if not usuario or not password:
         return Response(
-            data:{'error': 'Se requiereusuario y contraseña'}
+            { 'error': 'Se requieren usuario y contraseña'},
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    user = authenticated(username=usuario, password=password)
+    # intento de login
+    user = authenticate(username=usuario, password=password)
+
+    # Si el usuario no es correcto, la variable "user" quedará vacía
+    if user is not None:
+        token, created = Token.objects.get_or_create(user=user)
+        return Response({
+            'token': token.key,
+            'usuario': user.username,
+            'user_id': user.id
+        }, status=status.HTTP_200_OK)
+
+    else:
+        return Response(
+            { 'error': 'Credenciales no válidas' },
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    
+@api_view(['POST', 'PUT'])
+@permission_classes([IsAuthenticated])
+def crear_libro(request):
+    serializado = LibroSerializer(data=request-data)
+
+
+
 @api_view(['POST'])
-@permission_classes(['IsAuthenticated'])
+@permission_classes([IsAuthenticated])
 def logout(request):
     pass
